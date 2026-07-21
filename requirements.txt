@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+bcrypt<5
+pydantic-settings
+python-dotenv
+mysql-connector-python
+python-jose[cryptography]
+websockets 
+redis
