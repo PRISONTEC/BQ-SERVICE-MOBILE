@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_expiration_seconds: int = 3600
     jwt_refresh_expiration_seconds: int = 2592000
+    auth_challenge_ttl_seconds: int = 60
+    auth_challenge_used_ttl_seconds: int = 300
 
     redis_url: str = "redis://localhost:6379/0"
 

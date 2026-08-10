@@ -7,3 +7,5 @@ mysql-connector-python
 python-jose[cryptography]
 websockets 
 redis
+pytest
+httpx2

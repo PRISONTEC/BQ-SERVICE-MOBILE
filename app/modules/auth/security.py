@@ -69,11 +69,12 @@ def verify_password(
         return False
 
 
-def create_access_token(*, id_user: int) -> str:
+def create_access_token(*, id_user: int, authorized_device_id: int) -> str:
     now = int(time.time())
 
     payload = {
         "sub": str(id_user),
+        "authorized_device_id": authorized_device_id,
         "iat": now,
         "exp": now + settings.jwt_expiration_seconds,
         "type": "usuario",
