@@ -143,6 +143,14 @@ app.add_middleware(
 async def log_requests(request: Request, call_next):
     start_time = time.perf_counter()
     status_code = 500
+    client_host = request.client.host if request.client else "-"
+
+    request_logger.info(
+        "%s %s %s started",
+        client_host,
+        request.method,
+        request.url.path,
+    )
 
     try:
         response = await call_next(request)
@@ -159,8 +167,6 @@ async def log_requests(request: Request, call_next):
 
     finally:
         duration_ms = (time.perf_counter() - start_time) * 1000
-
-        client_host = request.client.host if request.client else "-"
 
         request_logger.info(
             "%s %s %s %s %.2fms",

@@ -7,6 +7,10 @@ class Settings(BaseSettings):
     mysql_user: str = "tu_usuario"
     mysql_password: str = "tu_pass"
     mysql_database: str = "tu_bdd"
+    mysql_pool_size: int = 10
+    mysql_connection_timeout_seconds: int = 3
+    mysql_read_timeout_seconds: int = 5
+    mysql_write_timeout_seconds: int = 5
 
     jwt_secret_key: str = "change-me"
     jwt_algorithm: str = "HS256"

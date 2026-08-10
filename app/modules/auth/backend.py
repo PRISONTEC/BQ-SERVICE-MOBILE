@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import logging
 import secrets
@@ -142,7 +143,10 @@ class AuthBackend:
         user_agent: str | None,
     ) -> dict[str, Any]:
         now = int(time.time())
-        device = self.repository.get_device_by_installation_id(installation_id)
+        device = await asyncio.to_thread(
+            self.repository.get_device_by_installation_id,
+            installation_id,
+        )
         self._ensure_device_allowed_for_login(
             device=device,
             username=username,
@@ -179,7 +183,10 @@ class AuthBackend:
         user_agent: str | None,
     ) -> dict[str, Any]:
         now = int(time.time())
-        device = self.repository.get_device_by_installation_id(installation_id)
+        device = await asyncio.to_thread(
+            self.repository.get_device_by_installation_id,
+            installation_id,
+        )
         self._ensure_device_allowed_for_login(
             device=device,
             username=username,
@@ -241,8 +248,19 @@ class AuthBackend:
                 now=now,
             )
 
-        user = self.repository.get_user_by_username(username)
-        if not user or not verify_password(password, user["pin_hash"]):
+        user = await asyncio.to_thread(
+            self.repository.get_user_by_username,
+            username,
+        )
+        is_valid_password = bool(
+            user
+            and await asyncio.to_thread(
+                verify_password,
+                password,
+                user["pin_hash"],
+            )
+        )
+        if not user or not is_valid_password:
             self._reject(
                 code="INVALID_CREDENTIALS",
                 message="Código o password incorrectos.",
@@ -291,11 +309,13 @@ class AuthBackend:
             username=username,
             issued_at=challenge_payload["issued_at"],
         )
-        if not verify_device_signature(
+        is_valid_signature = await asyncio.to_thread(
+            verify_device_signature,
             public_key_b64=device["public_key_b64"],
             payload=signed_payload,
             signature_b64=signature_b64,
-        ):
+        )
+        if not is_valid_signature:
             self._reject(
                 code="INVALID_DEVICE_SIGNATURE",
                 message="La firma del dispositivo no es válida.",
@@ -316,7 +336,8 @@ class AuthBackend:
         refresh_token = secrets.token_urlsafe(48)
         refresh_token_hash = hashlib.sha256(refresh_token.encode("utf-8")).hexdigest()
         refresh_expires_at = now + settings.jwt_refresh_expiration_seconds
-        self.repository.insert_refresh_token(
+        await asyncio.to_thread(
+            self.repository.insert_refresh_token,
             user_id=user["id_user"],
             authorized_device_id=device["id"],
             token_hash=refresh_token_hash,
@@ -325,7 +346,8 @@ class AuthBackend:
             expires_at=refresh_expires_at,
             client_ip=client_ip,
         )
-        self.repository.mark_device_login_success(
+        await asyncio.to_thread(
+            self.repository.mark_device_login_success,
             authorized_device_id=device["id"],
             user_id=user["id_user"],
             now=now,

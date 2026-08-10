@@ -17,7 +17,7 @@ pool_lock = Lock()
 def create_pool() -> MySQLConnectionPool:
     return MySQLConnectionPool(
         pool_name=f"main_pool_{int(time.time() * 1000)}",
-        pool_size=10,
+        pool_size=settings.mysql_pool_size,
         pool_reset_session=True,
         host=settings.mysql_host,
         port=settings.mysql_port,
@@ -25,7 +25,9 @@ def create_pool() -> MySQLConnectionPool:
         password=settings.mysql_password,
         database=settings.mysql_database,
         autocommit=True,
-        connection_timeout=3,
+        connection_timeout=settings.mysql_connection_timeout_seconds,
+        read_timeout=settings.mysql_read_timeout_seconds,
+        write_timeout=settings.mysql_write_timeout_seconds,
     )
 
 
@@ -60,8 +62,9 @@ def get_conn(max_attempts: int = 3):
         try:
             conn = get_pool().get_connection()
 
-            # Solo comprueba. No ejecuta más reintentos internamente.
-            conn.ping(reconnect=False)
+            # Si la conexión entregada por el pool quedó obsoleta, fuerza una
+            # reconexión rápida antes de usarla.
+            conn.ping(reconnect=True, attempts=1, delay=0)
 
             elapsed_ms = (time.perf_counter() - started_at) * 1000
 
